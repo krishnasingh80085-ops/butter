@@ -1,0 +1,51 @@
+{
+  "strategies": [
+    {
+      "id": "add-comparison-page",
+      "name": "Add comparison page",
+      "description": "Publish head-to-head 'X vs Y' pages targeting comparative queries."
+    },
+    {
+      "id": "add-schema",
+      "name": "Add structured data",
+      "description": "Add Schema.org Organization/WebSite/Product JSON-LD with sameAs links."
+    },
+    {
+      "id": "answer-first-rewrite",
+      "name": "Answer-first rewrite",
+      "description": "Lead pages with a direct answer to the question in the first paragraph."
+    },
+    {
+      "id": "add-statistics",
+      "name": "Add statistics",
+      "description": "Add citable numeric claims and stat blocks with primary sources."
+    },
+    {
+      "id": "build-entity-graph",
+      "name": "Build entity graph",
+      "description": "Build an entity graph linking the brand across the knowledge base."
+    },
+    {
+      "id": "add-faq",
+      "name": "Add FAQ",
+      "description": "Add FAQPage schema and Q&A sections to answer follow-up questions."
+    }
+  ],
+  "counts": {
+    "add-comparison-page": 4,
+    "add-schema": 5,
+    "answer-first-rewrite": 5,
+    "add-statistics": 4,
+    "build-entity-graph": 8,
+    "add-faq": 4
+  },
+  "rewards": {
+    "add-comparison-page": 1.0,
+    "add-schema": 3.0,
+    "answer-first-rewrite": 2.0,
+    "add-statistics": 2.0,
+    "build-entity-graph": 6.0,
+    "add-faq": 1.0
+  },
+  "total_pulls": 30
+}
