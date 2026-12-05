@@ -13,24 +13,24 @@ The CLI is the interface to all of it.
 | `butter run` | collect answers (mock by default, live with keys) |
 | `butter report` | visibility, share of voice, position, sentiment, citations |
 | `butter measure baseline\|compare\|noise\|confidence\|report` | Wilson CIs, noise floor, n-gating |
-| `butter plan sample` | how many prompts/draws/days to detect a change (in build) |
-| `butter calibrate run` | prove the CIs are honest (in build) |
+| `butter plan sample` | how many prompts/draws/days to detect a change |
+| `butter calibrate run` | prove the CIs are honest |
 
 ## 2 · Experiment — did the change actually work?
 
 | Command | What it does |
 | :--- | :--- |
 | `butter experiment create\|list\|inspect\|run\|evaluate\|report` | pre-registered experiments, DiD/ITS, placebo, verdicts |
-| `butter bandit run\|report` | multi-armed bandit over optimization strategies (in build) |
+| `butter bandit run\|report` | multi-armed bandit over optimization strategies |
 
 ## 3 · Understand — why is it showing up (or not)?
 
 | Command | What it does |
 | :--- | :--- |
 | `butter research discover\|industry\|competitors\|prompts\|sources\|topics\|opportunities\|report` | market, prompt and opportunity discovery |
-| `butter community mine` | real buyer questions from Reddit/Quora (in build) |
+| `butter community mine` | real buyer questions from Reddit/Quora |
 | `butter entity audit\|resolve\|graph\|inspect\|schema\|validate\|generate` | entity resolution + Schema.org JSON-LD |
-| `butter product audit\|schema\|feed\|ucp` | product entities + agentic-commerce readiness (in build) |
+| `butter product audit\|schema\|feed\|ucp` | product entities + agentic-commerce readiness |
 
 ## 4 · Technical / AX — can machines read the site?
 
@@ -43,8 +43,8 @@ The CLI is the interface to all of it.
 | `butter llmstxt generate\|validate` | llms.txt v2 + llms-full.txt |
 | `butter seen audit` | 41-item SEEN audit (Structure/Evidence/Entity/Notability) |
 | `butter score` | decomposable GEO score (5 components, never opaque) |
-| `butter featurize audit` | citable-structure scoring (tables/lists/answer-first) (in build) |
-| `butter publish check` | pre-publish / technical / post-publish checklist (in build) |
+| `butter featurize audit` | citable-structure scoring (tables/lists/answer-first) |
+| `butter publish check` | pre-publish / technical / post-publish checklist |
 
 ## 5 · Improve & execute — turn findings into change
 
@@ -63,7 +63,7 @@ The CLI is the interface to all of it.
 | `butter plugins list\|install` | plugin architecture |
 | `butter api serve` | REST API |
 | `butter mcp serve` | MCP server |
-| `butter gsc report\|queries` | GSC / Bing / GA4 adapters (in build) |
+| `butter gsc report\|queries` | GSC / Bing / GA4 adapters |
 | `butter referral classify\|regex` | AI referral tracking |
 | `butter indexnow submit` | notify engines of URL changes |
 | `butter doctor\|status\|config\|version\|providers` | system health |
