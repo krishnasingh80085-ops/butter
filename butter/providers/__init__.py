@@ -4,9 +4,16 @@ from __future__ import annotations
 from ..models import BrandProject
 from .anthropic import AnthropicProvider
 from .base import Provider
+from .brightdata import BrightDataProvider
+from .dataforseo import DataForSEOProvider
+from .gemini import GeminiProvider
+from .groq import GroqProvider
 from .mock import MockProvider
+from .ollama import OllamaProvider
 from .openai_compat import OpenAICompatProvider
+from .openrouter import OpenRouterProvider
 from .perplexity import PerplexityProvider
+from .searchapi import SearchApiProvider
 
 PROVIDER_TYPES: dict[str, type[Provider]] = {
     "mock": MockProvider,
@@ -14,6 +21,13 @@ PROVIDER_TYPES: dict[str, type[Provider]] = {
     "openai": OpenAICompatProvider,
     "anthropic": AnthropicProvider,
     "perplexity": PerplexityProvider,
+    "gemini": GeminiProvider,
+    "openrouter": OpenRouterProvider,
+    "groq": GroqProvider,
+    "ollama": OllamaProvider,
+    "dataforseo": DataForSEOProvider,
+    "searchapi": SearchApiProvider,
+    "brightdata": BrightDataProvider,
 }
 
 
@@ -48,3 +62,23 @@ def build_providers(project: BrandProject, only: list[str] | None = None) -> dic
 def provider_matrix(project: BrandProject) -> list[dict]:
     """Describe configured providers without making network calls."""
     return [p.config_summary() for p in build_providers(project).values()]
+
+
+def provider_registry() -> list[dict]:
+    """Describe every known provider type without instantiating anything.
+
+    One entry per type key in PROVIDER_TYPES, with the metadata needed to
+    validate config and print what engines are wired up: name, key env var,
+    category, whether a key is required, and an approximate per-request cost.
+    """
+    out: list[dict] = []
+    for ptype, cls in PROVIDER_TYPES.items():
+        out.append({
+            "type": ptype,
+            "name": cls.name,
+            "key_env": cls.key_env,
+            "category": getattr(cls, "category", "api"),
+            "requires_key": cls.requires_key,
+            "approx_cost_per_request": getattr(cls, "approx_cost_per_request", 0.0),
+        })
+    return out

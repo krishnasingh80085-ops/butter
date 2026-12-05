@@ -13,6 +13,8 @@ from .base import Provider
 class AnthropicProvider(Provider):
     name = "anthropic"
     key_env = "ANTHROPIC_API_KEY"
+    category = "api"
+    approx_cost_per_request = 0.005  # claude-3-5-haiku, short answer
 
     def default_model(self) -> str:
         return "claude-3-5-haiku-latest"

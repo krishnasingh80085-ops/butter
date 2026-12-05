@@ -17,6 +17,8 @@ from .base import Provider
 class PerplexityProvider(Provider):
     name = "perplexity"
     key_env = "PERPLEXITY_API_KEY"
+    category = "api"
+    approx_cost_per_request = 0.002
 
     def default_model(self) -> str:
         return "sonar"

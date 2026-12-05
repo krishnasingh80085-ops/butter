@@ -19,6 +19,8 @@ from .base import Provider
 class OpenAICompatProvider(Provider):
     name = "openai_compat"
     key_env = "OPENAI_API_KEY"
+    category = "api"
+    approx_cost_per_request = 0.001
 
     def default_model(self) -> str:
         return "gpt-4o-mini"
@@ -44,11 +46,13 @@ class OpenAICompatProvider(Provider):
             "messages": messages,
             "temperature": temperature,
         }).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=payload,
-            headers={"Content-Type": "application/json",
-                     "Authorization": f"Bearer {key}"},
+            headers=headers,
             method="POST",
         )
         try:

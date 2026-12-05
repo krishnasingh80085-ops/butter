@@ -17,6 +17,8 @@ from .base import Provider
 class MockProvider(Provider):
     name = "mock"
     requires_key = False
+    category = "local"
+    approx_cost_per_request = 0.0
 
     def __init__(self, project: BrandProject | None = None, seed: int = 0,
                  mention_rate: float = 0.55, **kwargs):

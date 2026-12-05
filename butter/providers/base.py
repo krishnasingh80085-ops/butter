@@ -16,6 +16,8 @@ class Provider(ABC):
     name: str = "base"
     requires_key: bool = True
     key_env: str | None = None
+    category: str = "api"          # api | scraped | local
+    approx_cost_per_request: float = 0.0
 
     def __init__(self, model: str | None = None, base_url: str | None = None,
                  key_env: str | None = None, **kwargs: Any) -> None:
