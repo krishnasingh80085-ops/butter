@@ -11,7 +11,7 @@
 [![version](https://img.shields.io/badge/version-0.1.0-%23F5D66D?style=flat-square)]()
 [![python](https://img.shields.io/badge/python-3.11%2B-%2359450A?style=flat-square&logo=python&logoColor=white)]()
 [![license](https://img.shields.io/badge/license-MIT-%23655A48?style=flat-square)]()
-[![tests](https://img.shields.io/badge/tests-107%20passing-%232ea44f?style=flat-square)]()
+[![tests](https://img.shields.io/badge/tests-162%20passing-%232ea44f?style=flat-square)]()
 [![stdlib](https://img.shields.io/badge/core-stdlib--only-%23A99A80?style=flat-square)]()
 
 </div>
@@ -128,6 +128,8 @@ butter prompt add|list|rm            ·   competitor add|list|rm
 butter research discover|industry|competitors|prompts|sources|topics|opportunities|report
 butter entity audit|resolve|graph|inspect|schema|validate|generate
 butter ax crawl|audit|agents|robots|sitemap|structured-data|crawler-logs|coverage|report
+butter seen audit · butter score · butter crawlers report · butter aipolicy generate
+butter presence audit · butter llmstxt generate|validate · butter indexnow submit · butter referral classify|regex
 butter measure baseline|compare|noise|confidence|report
 butter experiment create|list|inspect|run|evaluate|report
 butter optimize audit|content|technical|entity|schema|citations|opportunities|recommendations|plan
@@ -175,6 +177,7 @@ Zero third-party dependencies in the core. Python 3.11+. SQLite, one auditable f
 
 - [x] CLI + measurement spine (init → run → report)
 - [x] All eight engines, wired and tested
+- [x] Eight more: SEEN audit, GEO score, crawler report, AI policy, directory presence, llms.txt, IndexNow, AI referral
 - [x] REST API + MCP server + scheduler
 - [ ] Live-provider smoke runs against real engines
 - [ ] Golden parser set (200 hand-labelled answers)
