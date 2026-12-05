@@ -30,6 +30,7 @@ from .engine import compute_metrics, run_batch
 from .models import BrandProject, Competitor, Prompt
 from .providers import build_providers, provider_matrix
 from . import measure, experiments, research, entities, ax, crawl, recommend, execute, reporting, plugins, sched, api, mcp
+from . import seen, geoscore, crawlers, aipolicy, presence, llmstxt, indexnow, referral
 
 CONFIG_FILE = "butter.json"
 DB_FILE = "butter.db"
@@ -493,6 +494,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Engine commands — each engine module registers its own subcommands.
     for mod in (measure, experiments, research, entities, ax, crawl, recommend, execute, reporting, plugins, sched, api, mcp):
+        mod.register(sub)
+    for mod in (seen, geoscore, crawlers, aipolicy, presence, llmstxt, indexnow, referral):
         mod.register(sub)
 
     return p
