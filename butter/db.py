@@ -65,6 +65,204 @@ CREATE TABLE IF NOT EXISTS citations (
 CREATE INDEX IF NOT EXISTS idx_answers_batch ON answers(batch_id);
 CREATE INDEX IF NOT EXISTS idx_mentions_answer ON mentions(answer_id);
 CREATE INDEX IF NOT EXISTS idx_citations_answer ON citations(answer_id);
+
+-- ---- engine 01/02/03/04/05/06/07/08 tables ------------------------------
+
+CREATE TABLE IF NOT EXISTS targets (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    engine TEXT,
+    provider TEXT,
+    model TEXT,
+    online INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    query_id TEXT,
+    target_id TEXT,
+    occasion TEXT,
+    draw INTEGER,
+    status TEXT,
+    raw_json TEXT,
+    content_hash TEXT,
+    cost_micros INTEGER,
+    error TEXT,
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS observations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id TEXT,
+    rendered INTEGER,
+    answer_text TEXT,
+    sentiment TEXT,
+    recommended INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS corpora (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    name TEXT,
+    version INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS corpus_queries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    corpus_id TEXT,
+    text TEXT,
+    intent TEXT,
+    branded INTEGER,
+    locale TEXT,
+    cluster TEXT
+);
+
+CREATE TABLE IF NOT EXISTS entities (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    name TEXT,
+    kind TEXT,
+    same_as_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS entity_relationships (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT,
+    subject TEXT,
+    predicate TEXT,
+    object TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT,
+    url TEXT,
+    domain TEXT,
+    category TEXT,
+    authority_score REAL
+);
+
+CREATE TABLE IF NOT EXISTS pages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT,
+    url TEXT,
+    status INTEGER,
+    title TEXT,
+    canonical TEXT,
+    crawl_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS crawls (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    domain TEXT,
+    started_at TEXT,
+    finished_at TEXT,
+    page_count INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS crawler_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT,
+    user_agent TEXT,
+    ip TEXT,
+    url TEXT,
+    purpose TEXT,
+    at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS recommendations (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    kind TEXT,
+    title TEXT,
+    problem TEXT,
+    evidence_json TEXT,
+    proposed_change TEXT,
+    expected_outcome TEXT,
+    confidence REAL,
+    difficulty TEXT,
+    status TEXT
+);
+
+CREATE TABLE IF NOT EXISTS actions (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    recommendation_id TEXT,
+    title TEXT,
+    diff_json TEXT,
+    status TEXT,
+    approved_by TEXT,
+    applied_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS executions (
+    id TEXT PRIMARY KEY,
+    action_id TEXT,
+    status TEXT,
+    logs_json TEXT,
+    started_at TEXT,
+    finished_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS rollbacks (
+    id TEXT PRIMARY KEY,
+    execution_id TEXT,
+    status TEXT,
+    at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS experiments (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    title TEXT,
+    hypothesis TEXT,
+    metric TEXT,
+    baseline_start TEXT,
+    baseline_end TEXT,
+    run_start TEXT,
+    run_end TEXT,
+    control_json TEXT,
+    status TEXT,
+    preregistered_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS experiment_groups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    experiment_id TEXT,
+    kind TEXT,
+    query_ids_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS schedules (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    cadence TEXT,
+    target_ids_json TEXT,
+    draws INTEGER,
+    enabled INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT,
+    actor TEXT,
+    action TEXT,
+    object_type TEXT,
+    object_id TEXT,
+    before_json TEXT,
+    after_json TEXT,
+    at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS integrations (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    kind TEXT,
+    config_json TEXT,
+    status TEXT
+);
 """
 
 
@@ -88,6 +286,14 @@ class Store:
 
     def __exit__(self, *exc) -> None:
         self.close()
+
+    # ---- generic helpers engines use instead of hand-rolling SQL ----------
+    def query(self, sql: str, params: tuple = ()) -> list:
+        return self.conn.execute(sql, params).fetchall()
+
+    def execute(self, sql: str, params: tuple = ()) -> None:
+        self.conn.execute(sql, params)
+        self.conn.commit()
 
     # ---- projects ----
     def upsert_project(self, project_id: str, name: str, data: dict) -> None:
