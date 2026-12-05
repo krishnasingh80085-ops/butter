@@ -29,7 +29,7 @@ from .db import Store
 from .engine import compute_metrics, run_batch
 from .models import BrandProject, Competitor, Prompt
 from .providers import build_providers, provider_matrix
-from . import measure, experiments, research, entities, ax, crawl, recommend, execute, reporting, plugins
+from . import measure, experiments, research, entities, ax, crawl, recommend, execute, reporting, plugins, sched, api, mcp
 
 CONFIG_FILE = "butter.json"
 DB_FILE = "butter.db"
@@ -492,7 +492,7 @@ def build_parser() -> argparse.ArgumentParser:
     bp.add_subparsers(dest="sub", metavar="SUB").add_parser("list", help="list batches").set_defaults(func=cmd_batch_list)
 
     # Engine commands — each engine module registers its own subcommands.
-    for mod in (measure, experiments, research, entities, ax, crawl, recommend, execute, reporting, plugins):
+    for mod in (measure, experiments, research, entities, ax, crawl, recommend, execute, reporting, plugins, sched, api, mcp):
         mod.register(sub)
 
     return p
