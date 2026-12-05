@@ -1,0 +1,27 @@
+[project]
+name = "butter"
+version = "0.1.0"
+description = "Butter: self-hosted AEO/GEO engine. Measure, explain and improve brand visibility in AI answers."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+# Only the technical site audit needs third-party libraries. Core tracking is stdlib-only.
+audit = ["trafilatura>=2.0", "extruct>=0.17"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+butter = "butter.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["butter", "butter.providers", "butter.audit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
