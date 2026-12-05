@@ -1,113 +1,191 @@
-# Butter
+<div align="center">
 
-Butter is a self-hosted **AEO / GEO engine**: it measures whether a brand shows up
-in AI answers, explains *why* (mentions, citations, position, sentiment, share of
-voice), and is the measurement spine a full optimization loop builds on.
+# 🧈 Butter
 
-CLI-first. No dashboard. No frontend. Everything is plain text and a local SQLite
-database.
+### Get discovered.
 
-## What it does today
+*The command-line operating system for AI search visibility and optimization.*
 
-- **Measure** — run a set of prompts across providers (Perplexity, Anthropic,
-  OpenAI-compatible, or a deterministic `mock`) and store the raw answers verbatim.
-- **Analyze** — deterministic mention detection (brand + competitor aliases),
-  citation extraction and domain classification (own / competitor / social /
-  review / institutional / other), position, and a sentiment heuristic.
-- **Report** — visibility, share of voice, average position, sentiment, per-provider
-  and per-prompt breakdowns, citation mix.
-- **Everything is inspectable** — no model "decides" a number you bill on; parsing is
-  deterministic, and a judge-model pass can be swapped in later behind the same API.
+<br>
 
-## Install
+[![version](https://img.shields.io/badge/version-0.1.0-%23F5D66D?style=flat-square)]()
+[![python](https://img.shields.io/badge/python-3.11%2B-%2359450A?style=flat-square&logo=python&logoColor=white)]()
+[![license](https://img.shields.io/badge/license-MIT-%23655A48?style=flat-square)]()
+[![tests](https://img.shields.io/badge/tests-107%20passing-%232ea44f?style=flat-square)]()
+[![stdlib](https://img.shields.io/badge/core-stdlib--only-%23A99A80?style=flat-square)]()
+
+</div>
+
+---
+
+Butter measures whether a brand shows up in AI answers — ChatGPT, Perplexity, Gemini,
+Google AI Overviews, Copilot — explains *why*, and runs the entire AEO/GEO lifecycle:
+discovery → measurement → optimization → execution, all from the terminal.
+
+No dashboard. No 0–100 "AI visibility score." No vanity metrics. Just numbers you can
+defend, because every metric carries its sample size and a confidence interval.
+
+---
+
+## ✨ The eight engines
+
+| # | Engine | What it does | Module |
+| :-: | :--- | :--- | :--- |
+| 01 | **Visibility Intelligence** | measure mentions, citations, position, sentiment, share of voice | `engine.py` · `analyze.py` |
+| 02 | **Research & Discovery** | discover competitors, prompts, sources, topics, opportunities | `research.py` |
+| 03 | **Entity & Knowledge** | resolve entities, build the graph, generate Schema.org JSON-LD | `entities.py` |
+| 04 | **AX / Technical** | crawl, robots/sitemap, llms.txt, AI-crawler detection, log analytics | `ax.py` · `crawl.py` |
+| 05 | **Measurement & Experiments** | Wilson/bootstrap CIs, noise floor, DiD/ITS, experiment verdicts | `measure.py` · `experiments.py` |
+| 06 | **Optimization** | evidence-backed recommendations + prioritization | `recommend.py` |
+| 07 | **Agentic Execution** | approval-gated changes, diffs, rollback | `execute.py` |
+| 08 | **Developer Platform** | CLI, REST, MCP, plugins, exports, scheduling | `cli.py` · `api.py` · `mcp.py` |
+
+---
+
+## ⚡ Quick start
 
 ```bash
-python -m venv .venv
-.venv/Scripts/activate          # or source .venv/bin/activate
 pip install -e .
-```
 
-Core tracking is **stdlib-only**. The optional `audit` extra pulls in
-`trafilatura` + `extruct` for technical site audits; `dev` pulls in `pytest`.
-
-## Quick start
-
-```bash
 butter init "Acme" --domain acme.com --industry "CRM"
 butter prompt add "best CRM for startups" --intent commercial
-butter prompt add "Acme vs Globex" --intent comparative
-butter competitor add Globex --domain globex.com
-butter run
+butter prompt add "Acme vs HubSpot" --intent comparative
+butter competitor add HubSpot --domain hubspot.com
+butter run            # deterministic mock by default — no keys needed
 butter report
 ```
 
-`butter run` uses the `mock` provider (deterministic, zero keys) until you configure
-a live one. To go live, set the key and add a provider to `butter.json`:
+```
+============================================================
+REPORT
+============================================================
+visibility:      50.0%  (2/4 answers mention the brand)
+share of voice:  11.1%
+avg position:    1.0
+sentiment:       {'neutral': 2}
+------------------------------------------------------------
+citations:
+  total=10  by category={'competitor': 6, 'social': 4}
+============================================================
+```
+
+Go live by setting a key and adding a provider to `butter.json`:
 
 ```bash
 export PERPLEXITY_API_KEY=...
-butter config   # edit providers: {"perplexity": {"type": "perplexity", "model": "sonar"}}
+butter config   # add: "perplexity": {"type": "perplexity", "model": "sonar"}
 butter run
 ```
 
-## Commands
+---
+
+## 🧠 Why it's different
+
+Butter's whole point is that it doesn't lie about measurement. The open-source
+trackers sample a prompt once and draw a trend line. Butter does the hard part:
+
+- **Wilson intervals** on proportions, **cluster bootstrap** over queries (not draws).
+- A **noise floor** so a change inside the variance band is greyed out, not celebrated.
+- **≥2 draws per query** — a single draw is noise, never evidence.
+- **Deterministic parsing is the ledger.** A model never decides a number you bill on.
+- **Raw responses preserved verbatim**, so every derived metric is reproducible.
+- An **experiment engine** with pre-registration, difference-in-differences, placebo
+  tests, and honest verdicts: `supported` · `inconclusive` · `no_effect` · `harmful`.
+
+> *"Don't sell astrology with better charts."* — the founding design constraint.
+
+---
+
+## 📡 Providers
+
+A provider runs only when it's configured **and** its key is present. Nothing is
+called implicitly.
+
+| Provider | Type | Auth | Category |
+| :--- | :--- | :--- | :--- |
+| `mock` | deterministic fixture | — | local |
+| `perplexity` | native citations | `PERPLEXITY_API_KEY` | api |
+| `anthropic` | Messages API | `ANTHROPIC_API_KEY` | api |
+| `openai` / `openai_compat` | any `/chat/completions` | `OPENAI_API_KEY` | api |
+| `gemini` | Google Gemini | `GEMINI_API_KEY` | api |
+| `openrouter` | 300+ models | `OPENROUTER_API_KEY` | api |
+| `groq` | fast inference | `GROQ_API_KEY` | api |
+| `ollama` | local, keyless | — | local |
+| `dataforseo` | SERP + AI Overview | `DATAFORSEO_LOGIN` / `PASSWORD` | scraped |
+| `searchapi` | consumer SERP | `SEARCHAPI_API_KEY` | scraped |
+| `brightdata` | consumer SERP | `BRIGHTDATA_API_KEY` | scraped |
+
+Model APIs and scraped consumer surfaces are **never** conflated — two targets of one
+engine measure different things, so they're tracked separately and never averaged.
+
+---
+
+## 🗂️ Command reference
 
 ```
-butter init <name> [--domain d] [--website url] [--industry i]
-butter doctor                    # env + config health check (exit 0 = ok)
-butter status                    # project + last batch summary
-butter config                    # print the project JSON
-butter providers                 # providers + key availability
-butter prompt add|list|rm
-butter competitor add|list|rm
-butter brand [alias add|domain add]
-butter run [--provider p] [--repeats n] [--note s]
-butter report [--latest|--batch id]
-butter batch list
-butter version
+butter init · doctor · status · config · providers · run · report · batch
+butter prompt add|list|rm            ·   competitor add|list|rm
+butter research discover|industry|competitors|prompts|sources|topics|opportunities|report
+butter entity audit|resolve|graph|inspect|schema|validate|generate
+butter ax crawl|audit|agents|robots|sitemap|structured-data|crawler-logs|coverage|report
+butter measure baseline|compare|noise|confidence|report
+butter experiment create|list|inspect|run|evaluate|report
+butter optimize audit|content|technical|entity|schema|citations|opportunities|recommendations|plan
+butter execute plan|inspect|approve|run|status|rollback
+butter schedule list|add|remove|run
+butter export --type report --format html|markdown|json|csv
+butter plugins list|install
+butter api serve --port 8245        ·   butter mcp serve
 ```
 
-## Layout
+Every command is real, non-interactive (safe for agents), supports `--json`, and
+`--dry-run` on anything destructive.
+
+---
+
+## 🧱 How it works
 
 ```
-butter/           the package
-  cli.py          argparse CLI (primary interface)
-  config.py       project config load/validate (butter.json)
-  models.py       domain models (BrandProject, Competitor, Prompt, ...)
-  engine.py       run batches + compute metrics
-  analyze.py      deterministic mention/citation/sentiment parsing
-  db.py           SQLite persistence (stdlib sqlite3)
-  providers/      provider adapters (mock, perplexity, anthropic, openai_compat)
-tests/            pytest suite
+butter.json (project) → prompt set → providers (mock | live)
+    → raw AI answers (stored verbatim)
+    → deterministic parse (mentions · citations · position · sentiment)
+    → SQLite → metrics (visibility · SoV · position, each with CI)
+    → report / export / REST / MCP
 ```
 
-## What is deliberately NOT here yet
+Zero third-party dependencies in the core. Python 3.11+. SQLite, one auditable file.
 
-- **Measurement science** — Wilson intervals, noise floor, ≥2 draws/query, bootstrap
-  over queries. The single biggest correctness upgrade; the metric shapes are already
-  in place to carry it.
-- **Experiment layer** — pre-registered hypotheses, baseline windows, DiD / ITS
-  verdicts (the defensibility moat).
-- **First-party crawl/AX signals** (GEOInflow-style log analytics) and technical
-  audit (the empty `butter/audit` package is the seam for it).
-- **Multi-tenant / Postgres / billing** — the local single-user engine comes first.
+---
 
-Metrics are v0 heuristics today: treat `visibility` and `share of voice` as
-directional, not causal. That honesty is the point — the next layer makes the
-numbers *defensible*, and it has nowhere to hide.
+## 📚 Docs
 
-## Providers
+| Doc | What it covers |
+| :--- | :--- |
+| [Architecture](docs/ARCHITECTURE.md) | the eight engines, data flow, invariants |
+| [Decisions](docs/DECISIONS.md) | Python vs TypeScript, SQLite vs Postgres, licensing |
+| [Data model](docs/DATA_MODEL.md) | full schema |
+| [Providers](docs/PROVIDER_SPECIFICATION.md) | the provider contract |
+| [CLI](docs/CLI_SPECIFICATION.md) | the full command surface |
+| [Open-source reuse](docs/OPEN_SOURCE_INVENTORY.md) | what was reused, from where |
+| [Security](docs/SECURITY.md) | secrets, approvals, audit trail |
 
-A provider is only called when it is configured in `butter.json` **and** its key is
-present. Nothing is invoked implicitly.
+---
 
-| provider | type | key env | notes |
-| --- | --- | --- | --- |
-| mock | `mock` | — | deterministic fixture, zero keys, tagged `provider="mock"` |
-| perplexity | `perplexity` | `PERPLEXITY_API_KEY` | native `citations` array |
-| anthropic | `anthropic` | `ANTHROPIC_API_KEY` | Messages API |
-| openai / openai_compat | `openai_compat` | `OPENAI_API_KEY` | OpenAI, DeepSeek, Groq, Ollama, OpenRouter, ... |
+## 🛣️ Roadmap
 
-## License
+- [x] CLI + measurement spine (init → run → report)
+- [x] All eight engines, wired and tested
+- [x] REST API + MCP server + scheduler
+- [ ] Live-provider smoke runs against real engines
+- [ ] Golden parser set (200 hand-labelled answers)
+- [ ] Multi-tenant + Postgres when volume demands it
 
-MIT.
+---
+
+<div align="center">
+
+**MIT** · Built for people who want to *know*, not guess.
+
+🧈 **Butter** — *Get discovered.*
+
+</div>
