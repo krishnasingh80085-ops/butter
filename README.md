@@ -163,6 +163,7 @@ Zero third-party dependencies in the core. Python 3.11+. SQLite, one auditable f
 
 | Doc | What it covers |
 | :--- | :--- |
+| [Features](docs/FEATURES.md) | the full index of every command and what it does |
 | [Architecture](docs/ARCHITECTURE.md) | the eight engines, data flow, invariants |
 | [Decisions](docs/DECISIONS.md) | Python vs TypeScript, SQLite vs Postgres, licensing |
 | [Data model](docs/DATA_MODEL.md) | full schema |
