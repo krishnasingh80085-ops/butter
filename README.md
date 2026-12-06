@@ -18,88 +18,120 @@
 
 ---
 
-Butter measures whether a brand shows up in AI answers — ChatGPT, Perplexity, Gemini,
-Google AI Overviews, Copilot — explains *why*, and runs the entire AEO/GEO lifecycle:
-discovery → measurement → optimization → execution, all from the terminal.
+Butter is a **CLI-first AEO/GEO engine**. It measures whether a brand shows up in AI
+answers — ChatGPT, Perplexity, Gemini, Google AI Overviews — explains *why*, and runs
+the whole optimization loop: **discover → measure → understand → improve → prove**.
 
-No dashboard. No 0–100 "AI visibility score." No vanity metrics. Just numbers you can
-defend, because every metric carries its sample size and a confidence interval.
-
----
-
-## ✨ The eight engines
-
-| # | Engine | What it does | Module |
-| :-: | :--- | :--- | :--- |
-| 01 | **Visibility Intelligence** | measure mentions, citations, position, sentiment, share of voice | `engine.py` · `analyze.py` |
-| 02 | **Research & Discovery** | discover competitors, prompts, sources, topics, opportunities | `research.py` |
-| 03 | **Entity & Knowledge** | resolve entities, build the graph, generate Schema.org JSON-LD | `entities.py` |
-| 04 | **AX / Technical** | crawl, robots/sitemap, llms.txt, AI-crawler detection, log analytics | `ax.py` · `crawl.py` |
-| 05 | **Measurement & Experiments** | Wilson/bootstrap CIs, noise floor, DiD/ITS, experiment verdicts | `measure.py` · `experiments.py` |
-| 06 | **Optimization** | evidence-backed recommendations + prioritization | `recommend.py` |
-| 07 | **Agentic Execution** | approval-gated changes, diffs, rollback | `execute.py` |
-| 08 | **Developer Platform** | CLI, REST, MCP, plugins, exports, scheduling | `cli.py` · `api.py` · `mcp.py` |
+No dashboard. No 0–100 vanity score. Just numbers with confidence intervals, and a
+pipeline that takes you from "are we showing up?" to "here's exactly what to fix, and
+here's proof it worked."
 
 ---
 
-## ⚡ Quick start
+## Install
+
+**Prerequisites:** Python 3.11+, git.
 
 ```bash
-pip install -e .
+git clone https://github.com/maximally0/butter
+cd butter
 
+# create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate        # macOS / Linux
+# .venv\Scripts\activate          # Windows (PowerShell)
+
+pip install -e .
+```
+
+Verify it works:
+
+```bash
+butter version     # -> butter 0.1.0
+butter doctor      # -> environment + config health check
+butter --help      # -> the full command surface
+```
+
+The core is **stdlib-only** — zero third-party dependencies. It runs anywhere Python
+does, no database or service to set up (everything lives in a local SQLite file).
+
+---
+
+## Quick start — measure a brand in 60 seconds
+
+```bash
 butter init "Acme" --domain acme.com --industry "CRM"
 butter prompt add "best CRM for startups" --intent commercial
 butter prompt add "Acme vs HubSpot" --intent comparative
 butter competitor add HubSpot --domain hubspot.com
-butter run            # deterministic mock by default — no keys needed
+butter run
 butter report
 ```
 
 ```
-============================================================
-REPORT
-============================================================
 visibility:      50.0%  (2/4 answers mention the brand)
 share of voice:  11.1%
 avg position:    1.0
 sentiment:       {'neutral': 2}
-------------------------------------------------------------
-citations:
-  total=10  by category={'competitor': 6, 'social': 4}
-============================================================
 ```
 
-Go live by setting a key and adding a provider to `butter.json`:
+`butter run` uses a **deterministic mock provider** until you add a real key, so this
+works with zero setup. The report shows visibility, share of voice, position,
+sentiment, and the citation mix.
+
+---
+
+## Go live — real AI answers
+
+You need one key for real measurement. Set it, then add the provider to `butter.json`:
 
 ```bash
-export PERPLEXITY_API_KEY=...
-butter config   # add: "perplexity": {"type": "perplexity", "model": "sonar"}
+export PERPLEXITY_API_KEY=sk-...        # Windows: set PERPLEXITY_API_KEY=sk-...
+butter config                            # add: "perplexity": {"type": "perplexity", "model": "sonar"}
 butter run
 ```
 
----
+A second key (OpenAI **or** Anthropic) unlocks the **semantic judge** — the features
+that understand meaning ("does this answer actually recommend you over a competitor")
+instead of matching keywords. Those features run without it, just on a deterministic
+fallback.
 
-## 🧠 Why it's different
-
-Butter's whole point is that it doesn't lie about measurement. The open-source
-trackers sample a prompt once and draw a trend line. Butter does the hard part:
-
-- **Wilson intervals** on proportions, **cluster bootstrap** over queries (not draws).
-- A **noise floor** so a change inside the variance band is greyed out, not celebrated.
-- **≥2 draws per query** — a single draw is noise, never evidence.
-- **Deterministic parsing is the ledger.** A model never decides a number you bill on.
-- **Raw responses preserved verbatim**, so every derived metric is reproducible.
-- An **experiment engine** with pre-registration, difference-in-differences, placebo
-  tests, and honest verdicts: `supported` · `inconclusive` · `no_effect` · `harmful`.
-
-> *"Don't sell astrology with better charts."* — the founding design constraint.
+A provider is only ever called when it's configured **and** its key is present. Nothing
+is invoked implicitly.
 
 ---
 
-## 📡 Providers
+## Audit a real website
 
-A provider runs only when it's configured **and** its key is present. Nothing is
-called implicitly.
+```bash
+butter ax audit acme.com                    # robots, sitemap, canonical, schema, llms.txt
+butter seen audit --domain acme.com         # 41-item SEEN score, weakest layer first
+butter score --domain acme.com              # decomposable GEO score (5 components)
+butter crawlers report --domain acme.com    # which of 25 AI crawlers can read you
+butter presence audit --domain acme.com     # which high-authority directories you're missing
+butter entity generate                      # connected Schema.org JSON-LD graph
+```
+
+---
+
+## What it does — the loop
+
+| Stage | What it answers | Example commands |
+| :--- | :--- | :--- |
+| **Discover** | what queries and competitors matter | `research`, `discover`, `genome`, `cluster`, `value` |
+| **Measure** | are we showing up, and how reliably | `run`, `report`, `measure`, `plan`, `calibrate`, `experiment` |
+| **Understand** | why — entities, citations, narrative | `entity`, `ax`, `seen`, `score`, `entail`, `citegraph`, `facts`, `narrative` |
+| **Improve** | exactly what to change | `optimize`, `passage`, `brief`, `gap`, `intervene` |
+| **Prove** | did it work, did it convert | `validate`, `experiment`, `attribution` |
+
+Every stage is a real, tested command. The complete index — every command and what it
+does — is in **[docs/FEATURES.md](docs/FEATURES.md)**.
+
+---
+
+## Providers
+
+A provider runs only when configured **and** its key is present.
 
 | Provider | Type | Auth | Category |
 | :--- | :--- | :--- | :--- |
@@ -120,72 +152,18 @@ engine measure different things, so they're tracked separately and never average
 
 ---
 
-## 🗂️ Command reference
-
-```
-butter init · doctor · status · config · providers · run · report · batch
-butter prompt add|list|rm            ·   competitor add|list|rm
-butter research discover|industry|competitors|prompts|sources|topics|opportunities|report
-butter entity audit|resolve|graph|inspect|schema|validate|generate
-butter ax crawl|audit|agents|robots|sitemap|structured-data|crawler-logs|coverage|report
-butter seen audit · butter score · butter crawlers report · butter aipolicy generate
-butter presence audit · butter llmstxt generate|validate · butter indexnow submit · butter referral classify|regex
-butter plan sample · butter calibrate run · butter bandit run|report · butter featurize audit
-butter product audit|schema|feed|ucp · butter publish check · butter gsc report · butter community mine
-butter measure baseline|compare|noise|confidence|report
-butter experiment create|list|inspect|run|evaluate|report
-butter optimize audit|content|technical|entity|schema|citations|opportunities|recommendations|plan
-butter execute plan|inspect|approve|run|status|rollback
-butter schedule list|add|remove|run
-butter export --type report --format html|markdown|json|csv
-butter plugins list|install
-butter api serve --port 8245        ·   butter mcp serve
-```
-
-Every command is real, non-interactive (safe for agents), supports `--json`, and
-`--dry-run` on anything destructive.
-
----
-
-## 🧱 How it works
-
-```
-butter.json (project) → prompt set → providers (mock | live)
-    → raw AI answers (stored verbatim)
-    → deterministic parse (mentions · citations · position · sentiment)
-    → SQLite → metrics (visibility · SoV · position, each with CI)
-    → report / export / REST / MCP
-```
-
-Zero third-party dependencies in the core. Python 3.11+. SQLite, one auditable file.
-
----
-
-## 📚 Docs
+## Docs
 
 | Doc | What it covers |
 | :--- | :--- |
 | [Features](docs/FEATURES.md) | the full index of every command and what it does |
-| [Architecture](docs/ARCHITECTURE.md) | the eight engines, data flow, invariants |
+| [Architecture](docs/ARCHITECTURE.md) | the engines, data flow, invariants |
 | [Decisions](docs/DECISIONS.md) | Python vs TypeScript, SQLite vs Postgres, licensing |
 | [Data model](docs/DATA_MODEL.md) | full schema |
 | [Providers](docs/PROVIDER_SPECIFICATION.md) | the provider contract |
 | [CLI](docs/CLI_SPECIFICATION.md) | the full command surface |
 | [Open-source reuse](docs/OPEN_SOURCE_INVENTORY.md) | what was reused, from where |
 | [Security](docs/SECURITY.md) | secrets, approvals, audit trail |
-
----
-
-## 🛣️ Roadmap
-
-- [x] CLI + measurement spine (init → run → report)
-- [x] All eight engines, wired and tested
-- [x] Eight more: SEEN audit, GEO score, crawler report, AI policy, directory presence, llms.txt, IndexNow, AI referral
-- [x] Eight more: sample-size planner, calibration, commerce/UCP, publishing checklist, strategy bandit, structural scoring, GSC/Bing/GA4, community mining
-- [x] REST API + MCP server + scheduler
-- [ ] Live-provider smoke runs against real engines
-- [ ] Golden parser set (200 hand-labelled answers)
-- [ ] Multi-tenant + Postgres when volume demands it
 
 ---
 
