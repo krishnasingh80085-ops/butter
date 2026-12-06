@@ -11,7 +11,7 @@
 [![version](https://img.shields.io/badge/version-0.1.0-%23F5D66D?style=flat-square)]()
 [![python](https://img.shields.io/badge/python-3.11%2B-%2359450A?style=flat-square&logo=python&logoColor=white)]()
 [![license](https://img.shields.io/badge/license-MIT-%23655A48?style=flat-square)]()
-[![tests](https://img.shields.io/badge/tests-227%20passing-%232ea44f?style=flat-square)]()
+[![tests](https://img.shields.io/badge/tests-294%20passing-%232ea44f?style=flat-square)]()
 [![stdlib](https://img.shields.io/badge/core-stdlib--only-%23A99A80?style=flat-square)]()
 
 </div>
