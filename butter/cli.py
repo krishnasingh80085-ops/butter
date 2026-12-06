@@ -32,6 +32,7 @@ from .providers import build_providers, provider_matrix
 from . import measure, experiments, research, entities, ax, crawl, recommend, execute, reporting, plugins, sched, api, mcp
 from . import seen, geoscore, crawlers, aipolicy, presence, llmstxt, indexnow, referral
 from . import plan, calibrate, commerce, publish, bandit, features, gsc, community
+from . import genome, cluster, mutate, sampling, value, discovery, evaluate, judge, reliability, drift, forensics, entail, citgraph, facts, contradiction, freshness, gap, passage, narrative, intervene, validate, attribution
 
 CONFIG_FILE = "butter.json"
 DB_FILE = "butter.db"
@@ -499,6 +500,8 @@ def build_parser() -> argparse.ArgumentParser:
     for mod in (seen, geoscore, crawlers, aipolicy, presence, llmstxt, indexnow, referral):
         mod.register(sub)
     for mod in (plan, calibrate, commerce, publish, bandit, features, gsc, community):
+        mod.register(sub)
+    for mod in (genome, cluster, mutate, sampling, value, discovery, evaluate, judge, reliability, drift, forensics, entail, citgraph, facts, contradiction, freshness, gap, passage, narrative, intervene, validate, attribution):
         mod.register(sub)
 
     return p
