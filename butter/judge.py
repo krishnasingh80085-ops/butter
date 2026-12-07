@@ -12,6 +12,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
 DECISIONS = ("supports", "contradicts", "neutral", "insufficient")
 
@@ -196,6 +197,216 @@ def judge(question: str, answer_text: str, context=None) -> dict:
         except Exception:
             pass  # fall back to deterministic on any network/parse error
     return _deterministic_judge(question, answer_text, context)
+
+
+# --------------------------------------------------------------------------- #
+# classify: offline brand mention / recommendation / citation detector
+# --------------------------------------------------------------------------- #
+#
+# Deterministic by default: regex plus keyword windows, no network. Set
+# BUTTER_JUDGE=ollama to let a local model refine the same four fields; on any
+# error the offline result stands, so a judge run never fails for lack of a model.
+
+RECOMMENDATION_PHRASES = (
+    "best", "recommend", "recommended", "recommends", "top choice", "top pick",
+    "should hire", "go with", "first choice", "great choice", "ideal choice",
+)
+
+_NEGATION_RE = re.compile(
+    r"(?:^|[^a-z0-9])(?:not|never|avoid|isn't|aren't|wasn't|don't|doesn't|cannot|can't)"
+    r"(?:\W|$)|n't\b",
+    re.IGNORECASE,
+)
+
+
+def _as_names(value) -> list[str]:
+    """Coerce a name argument (str, iterable, None) to a clean list of strings."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    out: list[str] = []
+    for item in value:
+        text = str(item or "").strip()
+        if text:
+            out.append(text)
+    return out
+
+
+def _name_pattern(name: str) -> re.Pattern:
+    """Word-boundary pattern for a possibly multi-word name; spaces/hyphens loose."""
+    parts = [re.escape(p) for p in re.split(r"[\s\-]+", (name or "").strip()) if p]
+    return re.compile(
+        r"(?<![a-z0-9])" + r"[\s\-]+".join(parts) + r"(?![a-z0-9])",
+        re.IGNORECASE,
+    )
+
+
+def _name_hit(text: str, name: str) -> bool:
+    if not text or not name or not name.strip():
+        return False
+    return bool(_name_pattern(name).search(text))
+
+
+def _sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text or "") if s.strip()]
+
+
+def _recommended_for(text: str, name: str) -> bool:
+    """True when a recommendation phrase shares a sentence with the brand name.
+
+    A phrase immediately preceded by a negation ("not the best", "isn't a top
+    pick") does not count.
+    """
+    if not text or not name or not name.strip():
+        return False
+    pattern = _name_pattern(name)
+    for sentence in _sentences(text):
+        if not pattern.search(sentence):
+            continue
+        low = sentence.lower()
+        for phrase in RECOMMENDATION_PHRASES:
+            for m in re.finditer(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", low):
+                before = low[max(0, m.start() - 40):m.start()]
+                if _NEGATION_RE.search(before):
+                    continue
+                return True
+    return False
+
+
+def _citation_tokens(names: list[str]) -> tuple[set[str], set[str]]:
+    """Split names into explicit domains and single-token host labels."""
+    domains: set[str] = set()
+    labels: set[str] = set()
+    for name in names:
+        n = (name or "").strip().lower()
+        if not n:
+            continue
+        if "." in n and not re.search(r"\s", n):
+            domains.add(n.removeprefix("www.").rstrip("/"))
+            continue
+        # A multi-word name gives no reliable host, so it is not used for citation.
+        if re.search(r"\s", n):
+            continue
+        slug = re.sub(r"[^a-z0-9]", "", n)
+        if len(slug) >= 3:
+            labels.add(slug)
+    return domains, labels
+
+
+def _host_of(source: str) -> str:
+    s = (source or "").strip()
+    if not s:
+        return ""
+    try:
+        parsed = urlparse(s if "://" in s else "https://" + s)
+        host = (parsed.hostname or "").lower()
+    except Exception:
+        host = ""
+    if not host:
+        host = s.lower().split("/", 1)[0]
+    return host.removeprefix("www.")
+
+
+def _cited(sources, names: list[str]) -> bool:
+    """True when a brand domain appears in the grounding sources / urls list."""
+    domains, labels = _citation_tokens(names)
+    if not domains and not labels:
+        return False
+    for raw in _as_names(sources):
+        host = _host_of(raw)
+        if not host:
+            continue
+        if host in domains:
+            return True
+        if any(host.endswith("." + d) for d in domains):
+            return True
+        parts = host.split(".")
+        if host in labels or any(part in labels for part in parts[:-1]):
+            return True
+    return False
+
+
+def _ollama_classify(answer_text: str, brands: list[str], competitors: list[str],
+                     sources, offline: dict) -> dict | None:
+    """Optional local-model refinement. Returns None unless it parses cleanly."""
+    base = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+    model = os.environ.get("OLLAMA_MODEL", "llama3.1")
+    prompt = (
+        "Read the answer and the brand names. Reply with JSON only: "
+        '{"mentioned": bool, "recommended": bool, "cited": bool, '
+        '"competitors": [str]}. A brand is recommended only if the answer '
+        "clearly advises using it.\n"
+        f"Brands: {', '.join(brands) or '(none)'}\n"
+        f"Competitors: {', '.join(competitors) or '(none)'}\n"
+        f"Sources: {', '.join(_as_names(sources)) or '(none)'}\n"
+        f"Answer: {answer_text}"
+    )
+    payload = json.dumps({"model": model, "prompt": prompt, "stream": False,
+                          "format": "json"}).encode("utf-8")
+    req = urllib.request.Request(f"{base}/api/generate", data=payload,
+                                 headers={"Content-Type": "application/json"},
+                                 method="POST")
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    parsed = json.loads(data.get("response") or "{}")
+    if not isinstance(parsed, dict):
+        return None
+    found = parsed.get("competitors")
+    known = {c.lower(): c for c in competitors}
+    picked = [known[str(c).strip().lower()] for c in (found or [])
+              if str(c).strip().lower() in known]
+    return {
+        "mentioned": bool(parsed.get("mentioned", offline["mentioned"])),
+        "recommended": bool(parsed.get("recommended", offline["recommended"])),
+        "cited": bool(parsed.get("cited", offline["cited"])),
+        "competitors": picked or offline["competitors"],
+    }
+
+
+def classify(answer_text: str, brand_names, competitor_names=(), sources=None) -> dict:
+    """Offline classification of one AI answer for a brand.
+
+    Returns ``{"mentioned", "recommended", "cited", "competitors"}``:
+      - mentioned: a brand name occurs in the answer text.
+      - recommended: a brand name shares a sentence with a recommendation phrase
+        ("best", "recommend", "should hire", "top choice", "go with", ...),
+        unless that phrase is negated.
+      - cited: a brand domain occurs in ``sources`` (a list of urls); False when no
+        sources are supplied.
+      - competitors: the competitor names that occur in the answer.
+
+    Deterministic and offline unless BUTTER_JUDGE=ollama, in which case a local
+    model may refine the same fields and the offline result is the fallback.
+    """
+    text = answer_text or ""
+    brands = _as_names(brand_names)
+    competitors = _as_names(competitor_names)
+
+    verdict = {
+        "mentioned": any(_name_hit(text, b) for b in brands),
+        "recommended": any(_recommended_for(text, b) for b in brands),
+        "cited": _cited(sources, brands),
+        "competitors": [],
+    }
+    seen: set[str] = set()
+    brand_keys = {re.sub(r"[^a-z0-9]", "", b.lower()) for b in brands}
+    for name in competitors:
+        key = re.sub(r"[^a-z0-9]", "", name.lower())
+        if not key or key in seen or key in brand_keys:
+            continue
+        if _name_hit(text, name):
+            seen.add(key)
+            verdict["competitors"].append(name)
+
+    if os.environ.get("BUTTER_JUDGE", "").strip().lower() == "ollama":
+        try:
+            refined = _ollama_classify(text, brands, competitors, sources, verdict)
+            if refined:
+                return refined
+        except Exception:
+            pass  # offline verdict stands
+    return verdict
 
 
 def recommend(question: str, answer: str, brand: str, competitor: str) -> bool | None:

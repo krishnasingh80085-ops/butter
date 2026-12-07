@@ -11,7 +11,7 @@
 [![version](https://img.shields.io/badge/version-0.1.0-%23F5D66D?style=flat-square)]()
 [![python](https://img.shields.io/badge/python-3.11%2B-%2359450A?style=flat-square&logo=python&logoColor=white)]()
 [![license](https://img.shields.io/badge/license-MIT-%23655A48?style=flat-square)]()
-[![tests](https://img.shields.io/badge/tests-294%20passing-%232ea44f?style=flat-square)]()
+[![tests](https://img.shields.io/badge/tests-332%20passing-%232ea44f?style=flat-square)]()
 [![stdlib](https://img.shields.io/badge/core-stdlib--only-%23A99A80?style=flat-square)]()
 
 </div>
@@ -57,27 +57,35 @@ does, no database or service to set up (everything lives in a local SQLite file)
 
 ---
 
-## Quick start — measure a brand in 60 seconds
+## Quick start — audit a real site to a report
+
+The one command that produces a real artifact from real data:
+
+```bash
+butter audit run --domain acme.com --brand "Acme" \
+  --services "plan A,plan B" --out ./acme-audit
+```
+
+This crawls every sitemap page, scores AI readiness, writes 80 buyer questions across
+8 intents, runs the search proxy, profiles competitors, and renders a client report
+(HTML and PDF) with the scorecard, fix list, pages to write and the honest limits page.
+Every number is saved in `audit-data.json` beside the report so it can be re-checked.
+
+The AI section prints `blocked: no credentials` until a model key is set. It never
+fakes a number. The search proxy needs a search backend that is not blocked from your
+network; if it is blocked, the report says so and the scorecard reads `not measured`.
+
+### The older measurement path (mock by default)
 
 ```bash
 butter init "Acme" --domain acme.com --industry "CRM"
 butter prompt add "best CRM for startups" --intent commercial
-butter prompt add "Acme vs HubSpot" --intent comparative
-butter competitor add HubSpot --domain hubspot.com
 butter run
 butter report
 ```
 
-```
-visibility:      50.0%  (2/4 answers mention the brand)
-share of voice:  11.1%
-avg position:    1.0
-sentiment:       {'neutral': 2}
-```
-
-`butter run` uses a **deterministic mock provider** until you add a real key, so this
-works with zero setup. The report shows visibility, share of voice, position,
-sentiment, and the citation mix.
+`butter run` uses a deterministic mock provider until you add a key, so it is labelled
+MOCK on every line, not presented as real measurement.
 
 ---
 

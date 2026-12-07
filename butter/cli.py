@@ -33,6 +33,7 @@ from . import measure, experiments, research, entities, ax, crawl, recommend, ex
 from . import seen, geoscore, crawlers, aipolicy, presence, llmstxt, indexnow, referral
 from . import plan, calibrate, commerce, publish, bandit, features, gsc, community
 from . import genome, cluster, mutate, sampling, value, discovery, evaluate, judge, reliability, drift, forensics, entail, citgraph, facts, contradiction, freshness, gap, passage, narrative, intervene, validate, attribution
+from . import pipeline
 
 CONFIG_FILE = "butter.json"
 DB_FILE = "butter.db"
@@ -503,6 +504,8 @@ def build_parser() -> argparse.ArgumentParser:
         mod.register(sub)
     for mod in (genome, cluster, mutate, sampling, value, discovery, evaluate, judge, reliability, drift, forensics, entail, citgraph, facts, contradiction, freshness, gap, passage, narrative, intervene, validate, attribution):
         mod.register(sub)
+
+    pipeline.register(sub)
 
     return p
 

@@ -25,3 +25,40 @@ Recorded so future sessions don't re-litigate them.
 
 6. **Measurement rigor over speed.** ≥2 draws, noise floor, CIs. A single positive
    draw is never presented as an effect.
+
+## Parallel build — 7 December 2026 (the "make Butter produce real results" pass)
+
+Locked before fanning out agents. Every subagent must follow this.
+
+- **No paid keys required.** Anything needing a key degrades to a plain "blocked: no
+  credentials" line, never a fake number. `geo-optimizer-skill` is optional, behind an
+  explicit flag; the default path uses only what is already installed.
+- **No invented numbers.** Every report number traces to saved raw data. If it was not
+  measured, print "not measured". Mock mode prints MOCK on every line.
+- **Plain words.** No em dashes, no hype.
+- **Tests are offline and fixture based.** No network in tests. Run from the repo root:
+  `.venv/Scripts/python.exe -m pytest -q`. Agents never run git.
+- **Contracts:** all cross-stage data is plain dicts shaped in `butter/contracts.py`.
+  Stages communicate through dicts and JSON, never cross imports. Do not change
+  `contracts.py` from a subagent.
+
+### File ownership (do not cross these lines)
+
+- Agent A: `butter/site_audit.py` (new), `butter/geoscore.py` (edit), `tests/test_site_audit.py` (new)
+- Agent B: `butter/questions.py`, `butter/proxy.py`, `butter/search_backends.py` (new), `tests/test_questions.py`, `tests/test_proxy.py`
+- Agent C: `butter/collect_ai.py`, `butter/competitor_profile.py` (new), `butter/judge.py` (edit), `tests/test_collect_ai.py`, `tests/test_competitor_profile.py`
+- Agent D: `butter/report_build.py`, `butter/report_templates/` (new), `tests/test_report_build.py`
+- Orchestrator: `butter/cli.py`, `butter/pipeline.py`, `butter/contracts.py`, `butter/models.py`, `butter/db.py`, `butter/config.py`, README, docs.
+
+### Reuse, do not rewrite
+
+`butter.crawl` (same-origin crawler, `_PageParser`, `path_allowed`, `USER_AGENT`),
+`butter.ax` (sitemap, robots, structured-data, coverage), `butter.crawlers` (27-bot
+table), `butter.llmstxt` (fetch and validate), `butter.models` (BrandProject,
+Competitor, Prompt).
+
+### Honesty rules from the client audit
+
+A site that 403s our script is "blocked to our script", never "blocks AI bots", unless
+robots.txt says so. Search results are a "search proxy", never "Google itself". AI
+answers vary per run; report a rate with a range, never a single yes or no.
