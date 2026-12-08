@@ -217,9 +217,7 @@ def cmd_validate(args) -> int:
             return 1
         try:
             with urlopen(args.url, timeout=10) as resp:
-                raw = resp.read()
-                if len(raw) > 512 * 1024:
-                    raw = raw[:512 * 1024]
+                raw = crawl_module.read_capped(resp, 512 * 1024)
                 text = raw.decode("utf-8", errors="replace")
         except Exception as e:
             print(f"error: cannot fetch {args.url}: {e}", file=sys.stderr)

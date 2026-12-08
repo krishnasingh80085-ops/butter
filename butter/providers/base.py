@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from abc import ABC, abstractmethod
 from typing import Any
-
+from ..crawl import read_capped
 from ..models import ProviderResponse
 
 
@@ -20,7 +20,7 @@ MAX_JSON_BODY_BYTES = 10 * 1024 * 1024
 
 def read_json_capped(resp, limit: int = MAX_JSON_BODY_BYTES) -> bytes:
     """Read at most `limit` bytes from a provider API response."""
-    return resp.read(limit + 1)[:limit]
+    return read_capped(resp, limit)
 
 
 class Provider(ABC):

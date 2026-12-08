@@ -17,16 +17,20 @@ def slugify(text: str) -> str:
     return s or "project"
 
 
+def _entries(data: dict, key: str) -> list:
+    items = data.get(key, [])
+    if not isinstance(items, list):
+        raise ConfigError(f"project config {key!r} must be a list")
+    return items
+
+
 def project_from_dict(data: dict) -> BrandProject:
     if not isinstance(data, dict):
         raise ConfigError("project config must be a JSON object")
     if not data.get("name"):
         raise ConfigError("project config requires a 'name'")
-    competitors = data.get("competitors", [])
-    if not isinstance(competitors, list):
-        raise ConfigError("project config 'competitors' must be a list")
     comps = []
-    for i, c in enumerate(competitors):
+    for i, c in enumerate(_entries(data, "competitors")):
         if not isinstance(c, dict) or not c.get("name"):
             raise ConfigError(f"competitor #{i} requires a 'name'")
         comps.append(Competitor(
@@ -34,11 +38,8 @@ def project_from_dict(data: dict) -> BrandProject:
             aliases=list(c.get("aliases", [])),
             domains=list(c.get("domains", [])),
         ))
-    raw_prompts = data.get("prompts", [])
-    if not isinstance(raw_prompts, list):
-        raise ConfigError("project config 'prompts' must be a list")
     prompts = []
-    for i, p in enumerate(raw_prompts):
+    for i, p in enumerate(_entries(data, "prompts")):
         if not isinstance(p, dict) or not p.get("text"):
             raise ConfigError(f"prompt #{i} requires 'text'")
         prompts.append(Prompt(

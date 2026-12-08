@@ -28,7 +28,7 @@ MAX_BODY_BYTES = 2 * 1024 * 1024
 
 def read_capped(resp, limit: int = MAX_BODY_BYTES) -> bytes:
     """Read at most `limit` bytes from a urllib response."""
-    return bytes(resp.read(limit + 1)[:limit])
+    return resp.read(limit + 1)[:limit]
 
 
 # --------------------------------------------------------------------------- #
