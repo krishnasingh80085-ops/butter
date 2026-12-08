@@ -12,6 +12,17 @@ from typing import Any
 from ..models import ProviderResponse
 
 
+# Largest JSON body we will buffer from a provider API (10 MiB). Provider
+# responses are small JSON payloads; anything bigger is truncated rather
+# than buffered, and the resulting parse error surfaces as a normal error.
+MAX_JSON_BODY_BYTES = 10 * 1024 * 1024
+
+
+def read_json_capped(resp, limit: int = MAX_JSON_BODY_BYTES) -> bytes:
+    """Read at most `limit` bytes from a provider API response."""
+    return resp.read(limit + 1)[:limit]
+
+
 class Provider(ABC):
     name: str = "base"
     requires_key: bool = True
